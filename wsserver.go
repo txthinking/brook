@@ -17,8 +17,10 @@ package brook
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -92,7 +94,17 @@ func (s *WSServer) ListenAndServe() error {
 			MaxHeaderBytes: 1 << 20,
 			Handler:        n,
 		}
+		if strings.HasPrefix(s.Addr, "unix://") {
+			l, err := listenUnix(s.Addr)
+			if err != nil {
+				return err
+			}
+			return s.HTTPServer.Serve(l)
+		}
 		return s.HTTPServer.ListenAndServe()
+	}
+	if strings.HasPrefix(s.Addr, "unix://") {
+		return errors.New("unix socket is not supported when domain is set, use wsserver behind nginx instead")
 	}
 	var t *tls.Config
 	if s.Cert == nil || s.CertKey == nil {
@@ -216,4 +228,26 @@ func (s *WSServer) UDPHandle(ss Exchanger) error {
 
 func (s *WSServer) Shutdown() error {
 	return s.HTTPServer.Shutdown(context.Background())
+}
+
+// listenUnix listens on the unix socket path in addr, like: unix:///tmp/brook.sock
+func listenUnix(addr string) (net.Listener, error) {
+	p := strings.TrimPrefix(addr, "unix://")
+	if p == "" {
+		return nil, errors.New("unix socket path is empty")
+	}
+	// Remove the socket file left by a previous run
+	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	l, err := net.Listen("unix", p)
+	if err != nil {
+		return nil, err
+	}
+	// nginx or another user may need to connect to the socket
+	if err := os.Chmod(p, 0666); err != nil {
+		l.Close()
+		return nil, err
+	}
+	return l, nil
 }
