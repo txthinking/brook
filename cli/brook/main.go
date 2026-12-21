@@ -538,7 +538,7 @@ func main() {
 				&cli.StringFlag{
 					Name:    "listen",
 					Aliases: []string{"l"},
-					Usage:   "Listen address, like: ':80'",
+					Usage:   "Listen address, like: ':80', or unix socket, like: 'unix:///tmp/brook.sock'",
 				},
 				&cli.StringFlag{
 					Name:    "password",
