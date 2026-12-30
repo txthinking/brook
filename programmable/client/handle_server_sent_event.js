@@ -16,7 +16,8 @@ function brook(hook) {
                 // if you want to break the sse, just modify response and remove text/event-stream header
                 // otherwise, do nothing
                 if (!response.body) {
-                    return
+                    delete response.headers["Alt-Svc"] // Avoid upgrading to http3 from http1 or http2
+                    return response
                 }
 
                 // SSE response will call script many times, each call only response.body different, and you can only edit response.body too

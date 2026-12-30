@@ -15,5 +15,11 @@ function brook(hook) {
             return request
         }
     });
+    hook.httpresponse((request, response) => {
+        if (request.url.startsWith("https://www.xbox.com/") || request.url.startsWith("https://xgpuweb.gssv-play-prod.xboxlive.com/")) {
+            delete response.headers["Alt-Svc"] // Avoid upgrading to http3 from http1 or http2
+            return response
+        }
+    });
 }
 
