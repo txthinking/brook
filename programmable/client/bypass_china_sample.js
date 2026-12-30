@@ -296,6 +296,7 @@ function brook(hook) {
         }
         // 一些直接请求 ip 的；或 fake dns 逃匿的，比如 dns 缓存，DOH等
         if (o.ipaddress) {
+            var r = helper.splithostport(o.ipaddress)
             var s = helper.country(r.host)
             if (s == "CN") {
                 return { bypass: true }
