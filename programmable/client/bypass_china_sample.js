@@ -1,4 +1,4 @@
-// Bypass 大陆域名示例
+// Bypass 大陆示例
 // 注意：这是一个包含主流的精小样本. 你可以自己生成自用的模块：https://www.txthinking.com/talks/articles/china-list.article
 
 function brook(hook) {
@@ -288,10 +288,18 @@ function brook(hook) {
         "ipchaxun.net",
     ])
     hook.address(o => {
-        if (!o.domainaddress) return
-        var r = helper.splithostport(o.domainaddress)
-        if (helper.indomainset(r.host, china_domains_sample)) {
-            return { ipaddressfrombypassdns: "AorAAAA", bypass: true }
+        if (o.domainaddress) {
+            var r = helper.splithostport(o.domainaddress)
+            if (helper.indomainset(r.host, china_domains_sample)) {
+                return { ipaddressfrombypassdns: "AorAAAA", bypass: true }
+            }
+        }
+        // 一些直接请求 ip 的；或 fake dns 逃匿的，比如 dns 缓存，DOH等
+        if (o.ipaddress) {
+            var s = helper.country(r.host)
+            if (s == "CN") {
+                return { bypass: true }
+            }
         }
     });
 }
